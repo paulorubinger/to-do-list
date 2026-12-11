@@ -1,0 +1,10 @@
+.git
+**/.git
+.env
+.env.*
+**/.env
+**/.env.*
+**/application-local.properties
+**/node_modules
+**/build
+**/target

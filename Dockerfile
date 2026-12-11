@@ -21,23 +21,14 @@ RUN mvn -B -DskipTests clean package
 FROM eclipse-temurin:21-jdk-jammy
 ENV DEBIAN_FRONTEND=noninteractive
 WORKDIR /app
-ARG TARGETARCH
 
-# Install runtime dependencies: nginx, AWS CLI, and curl for healthcheck
+# Install runtime dependencies: nginx and curl for healthcheck
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends nginx ca-certificates curl unzip \
-  && AWS_CLI_ARCH="${TARGETARCH:-amd64}" \
-  && if [ "$AWS_CLI_ARCH" = "amd64" ]; then AWS_CLI_ARCH="x86_64"; fi \
-  && if [ "$AWS_CLI_ARCH" = "arm64" ]; then AWS_CLI_ARCH="aarch64"; fi \
-  && curl -fL "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_CLI_ARCH}.zip" -o "awscliv2.zip" \
-  && unzip -q awscliv2.zip \
-  && ./aws/install \
-  && rm -rf aws awscliv2.zip \
+  && apt-get install -y --no-install-recommends nginx ca-certificates curl \
   && rm -rf /var/lib/apt/lists/*
 
-# Copy backend JAR and the DSQL env helper script
+# Copy backend JAR
 COPY --from=build-backend /src/back-end/target/*.jar /app/app.jar
-COPY code/back-end/set-dsql-env.sh /app/set-dsql-env.sh
 ENV DEMO_READ_ONLY=true
 
 # Copy frontend build into nginx www folder
@@ -67,17 +58,12 @@ RUN printf '%s\n' \
 EXPOSE 80
 
 # Use a small entrypoint script to start nginx and the Spring Boot app.
-# If a DSQL cluster endpoint is provided, generate the temporary token before launch.
 COPY <<'EOF' /app/entrypoint.sh
 #!/bin/sh
 set -e
 
 # start nginx in background
 nginx -g 'daemon on;'
-
-if [ -z "${SPRING_DATASOURCE_URL:-}" ]; then
-  . /app/set-dsql-env.sh
-fi
 
 # run the Spring Boot app with the API path expected by Nginx and the frontend
 exec java -jar /app/app.jar --server.servlet.context-path=/api
