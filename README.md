@@ -1,170 +1,138 @@
 # To-Do List Application
 
-This is a To-Do List application built with React.js for the front-end and Java Spring Boot for the back-end.
-
-## Table of Contents
-1. [Features](#features)
-2. [Prerequisites](#prerequisites)
-3. [Cloning & Initial Setup](#cloning--initial-setup)
-4. [Backend Configuration](#backend-configuration)
-5. [Frontend Configuration](#frontend-configuration)
-6. [Running the Application](#running-the-application)
-7. [Accessing the Application Locally](#accessing-the-application-locally)
-8. [Running with Docker](#running-with-docker)
+A to-do list application with a React front end and a Java 21 / Spring Boot back end.
+The back end uses Spring Data JPA and the PostgreSQL JDBC driver. Prisma is the
+managed PostgreSQL provider for the target database; this project does not use
+Prisma ORM.
 
 ## Features
+
 - Create, read, update, and delete task lists
 - Create, read, update, and delete tasks within a task list
 
 ## Live Demo
-The application is available at:
 
 https://lds-8op7.onrender.com
 
-The public deployment is already configured with its backend and Aurora DSQL database, so no local AWS or database setup is required to view the project. The public demo is read-only to protect the shared database. The Render free tier may take a few seconds to wake up after inactivity.
+The public demo is deployed on Render and uses Prisma Postgres through the service’s DATABASE_URL setting. It is read-only to protect production data. The Render free tier may take a few seconds to wake up after inactivity.
 
 ## Prerequisites
-Make sure you have the following installed:
+
 - Node.js 18+
 - Java 21 JDK
-- AWS CLI configured with access to the Aurora DSQL cluster (when applicable)
-- A PostgreSQL-compatible database, such as local PostgreSQL or Aurora DSQL
+- A PostgreSQL database, such as Prisma Postgres
+- Docker (optional)
 
-> Never commit real database credentials to Git. Keep secrets in environment variables or a secrets manager.
+Never commit database credentials. Keep local PostgreSQL credentials in the
+ignored `.env.local` file and configure the Prisma production URL as a secret
+in the production hosting environment.
 
-## Cloning & Initial Setup
+## Database Configuration
 
-Clone the repository:
+Local development uses PostgreSQL on your computer. Prisma Postgres is only
+the production database. Create the local configuration from its example:
+
 ```bash
-git clone https://github.com/PauloRubinger/to-do-list.git
-cd to-do-list
+cp .env.local.example .env.local
 ```
 
-## Backend Configuration
+Set `DATABASE_URL` in `.env.local` to your local PostgreSQL role, password,
+and database. The root `.env.example` shows the URI format for configuring the
+production hosting secret; do not copy it to `.env` for local development.
+The deployment environment should receive the production Prisma URL directly
+from its secret settings.
 
-Navigate to the backend directory:
+The local `.env.local` is ignored by Git. Keep the `postgresql://` or
+`postgres://` scheme and URL-encode special characters in usernames or
+passwords. The back end converts the URI to JDBC format, requires TLS for
+remote databases, and disables SSL for loopback addresses.
+
+## Running Locally
+
+### Back end
+
+Install and start PostgreSQL locally. In pgAdmin, create a database named
+`to-do-list` on your local PostgreSQL server (or create it with your usual
+PostgreSQL tools). Edit `.env.local` with that server's local username and
+password; adjust the host, port, or database name if you used different
+settings. For example:
+
+```text
+DATABASE_URL="postgresql://postgres:YOUR_LOCAL_PASSWORD@localhost:5432/to-do-list?sslmode=disable"
+```
+
+Replace the placeholder with the credentials you configured in PostgreSQL.
+Then start the local backend:
+
 ```bash
 cd code/back-end
-```
-
-Create `application-local.properties` with your database configuration. The script `set-dsql-env.sh` will read this file to extract the endpoint and region.
-
-**For Aurora DSQL:**
-```bash
-cat > src/main/resources/application-local.properties << 'EOF'
-# Aurora DSQL Configuration
-spring.datasource.url=jdbc:postgresql://<your-dsql-endpoint>:5432/postgres?sslmode=require
-aws.region=your-region
-
-# CORS for local network access
-cors.allowed-origins=http://localhost:3000,http://<your-local-ip>:3000
-EOF
-```
-
-**For Local PostgreSQL:**
-```bash
-cat > src/main/resources/application-local.properties << 'EOF'
-spring.datasource.url=jdbc:postgresql://localhost:5432/todolist?sslmode=require
-spring.datasource.username=<your-username>
-spring.datasource.password=<your-password>
-
-cors.allowed-origins=http://localhost:3000
-EOF
-```
-
-> This file is git-ignored and safe for storing credentials. Each developer should have their own local copy.
-
-## Frontend Configuration
-
-In another terminal, navigate to the frontend directory:
-```bash
-cd code/front-end
-cp .env.example .env.local
-```
-
-Update `.env.local` with your backend API URL:
-```
-REACT_APP_API_URL=http://localhost:8080/api
-```
-
-> This file is git-ignored and can be safely modified for your local environment.
-
-## Running the Application
-
-### Starting the Backend
-
-1. From `code/back-end` directory, build the project:
-```bash
-./mvnw clean install
-```
-
-2. Run the application with local profile (recommended):
-```bash
+./mvnw test
 ./run-local.sh
 ```
 
-This script automatically:
-- Reads your `application-local.properties` for endpoint and region
-- Generates Aurora DSQL temporary credentials (if using DSQL)
-- Enables the `local` profile with CORS support
+`run-local.sh` reads only the repository-root `.env.local`; the `local` profile
+rejects non-loopback database hosts to prevent accidentally writing to Prisma.
+On startup, the app creates the tables from `schema.sql` if they do not
+already exist. You can inspect and edit the rows in pgAdmin's Query Tool or
+View/Edit Data. The API is available at `http://localhost:8080/api`.
 
-**Alternative: Manual execution**
+### Production database (Prisma Postgres)
+
+Set `DATABASE_URL` in the production hosting provider's secret/environment
+settings to the Prisma production connection URI. Do not run the application
+locally against this URL for testing; use the local PostgreSQL database
+described above. The root `.env.example` is a placeholder for the hosting
+configuration and contains no credentials.
+
+The front end's `REACT_APP_API_URL` only selects which backend it calls; it
+does not select the database. For a browser on the same computer, use
+`http://localhost:8080/api` in `code/front-end/.env.local`. Restart the React
+development server after changing that setting.
+
+### Front end
+
+In another terminal:
+
 ```bash
-source ./set-dsql-env.sh
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--spring.profiles.active=local"
-```
-
-### Starting the Frontend
-
-In another terminal, from `code/front-end` directory:
-```bash
+cd code/front-end
+cp .env.example .env.local
 npm install
 npm start
 ```
 
-The frontend will start on http://localhost:3000.
-
-## Accessing the Application Locally
-The application is configured to support access from different devices on your local network:
-
-**From your machine (Desktop):**
-- Frontend: http://localhost:3000
-- Backend: http://localhost:8080/api
-
-**From mobile or other local machines (same network):**
-- Identify your machine's local IP: `ipconfig getifaddr en0` (macOS) or `hostname -I` (Linux)
-- Frontend: http://<YOUR_IP>:3000
-- Backend: http://<YOUR_IP>:8080/api
-
-**Important:** The backend must be running with the `local` profile to enable CORS for your IP address. Use `./run-local.sh` or the manual command shown in Step 6 above.
+Set `REACT_APP_API_URL=http://localhost:8080/api` in `.env.local` if needed.
+The front end is available at `http://localhost:3000`.
 
 ## Running with Docker
-The Docker image builds the frontend and backend and uses Nginx to serve the frontend and proxy `/api` requests to Spring Boot.
 
-The Docker image is intended for local execution and does not include database credentials. To run it, configure your own PostgreSQL or Aurora DSQL database and provide the required environment variables. The image enables read-only mode by default, matching the public demo. Do not use or request the credentials from the public demo deployment.
+Build from the repository root:
 
-Build the image from the repository root:
-```
+```bash
 docker build -t todolist-local .
 ```
 
-Run the container using the AWS credentials available in the current terminal:
+The image starts the Spring Boot API and Nginx. Supply `DATABASE_URL` through
+the container platform's secret/environment settings. Avoid running a local
+container with the production Prisma URL; connect it only to an intentionally
+chosen database.
+
+The Dockerfile's Nginx listens on port `80`; set `PORT=80` in Render so its
+router targets that port. Configure `DATABASE_URL` as a secret in the Render
+service environment. The image defaults to read-only mode; the backend can be
+made writable with `DEMO_READ_ONLY=false`, while enabling front-end CRUD also
+requires building with `REACT_APP_READ_ONLY=false`.
+
+## Verification
+
+With `.env` configured, `./mvnw test` runs the automated back-end tests. To
+verify a live database connection, start the back end and call:
+
+```bash
+curl -i http://localhost:8080/api/taskList/listAll
+curl -i http://localhost:8080/api/task/listAll
 ```
-docker run --rm \
-	-p 80:80 \
-	-e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
-	-e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" \
-	-e AWS_SESSION_TOKEN="$AWS_SESSION_TOKEN" \
-	-e AWS_REGION=sa-east-1 \
-	-e DSQL_CLUSTER_ENDPOINT="$DSQL_CLUSTER_ENDPOINT" \
-	todolist-local
-```
 
-Open http://localhost. The container generates a temporary Aurora DSQL authentication token when it starts. The AWS credentials must have permission to generate the DSQL connection token, and temporary credentials must still be valid when the container starts. The DSQL token expires after approximately 15 minutes; restart the container to generate a new token.
-
-For permanent AWS credentials, omit `AWS_SESSION_TOKEN` from the command. Never place credentials in the Dockerfile, README, or repository.
-
-## Database Configuration Notes
-- The project uses PostgreSQL via Spring Data JPA.
-- The real connection values should come from environment variables, not committed files.
-- The committed example file is safe because it uses placeholders and environment references only.
+Both should return a successful HTTP response. Also create, read, update, and
+delete a test list/task through the UI or API, and confirm the rows persist
+after restarting the back end. Use read-only `SELECT` checks in the managed
+database to compare imported counts and check task/list relationships.
