@@ -92,10 +92,12 @@ const HomePage = () => {
   };
 
   const handleTaskListAdded = (newTaskList) => {
-    setTaskLists((prevTaskLists) => {
-      const sortedTaskLists = sortTaskLists([...prevTaskLists, newTaskList]);
-      return sortedTaskLists;
-    });
+    setAllTaskLists((prevTaskLists) =>
+      sortTaskLists([...prevTaskLists, newTaskList])
+    );
+    setTaskLists((prevTaskLists) =>
+      sortTaskLists([...prevTaskLists, newTaskList])
+    );
   };
 
   const handleTaskListUpdated = (updatedTaskList) => {
