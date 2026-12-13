@@ -2,9 +2,10 @@ package com.todolist;
 
 import java.io.IOException;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -18,8 +19,8 @@ import jakarta.servlet.http.HttpServletResponse;
 public class ReadOnlyDemoFilter extends OncePerRequestFilter {
     private final boolean readOnly;
 
-    public ReadOnlyDemoFilter(@Value("${demo.read-only:false}") boolean readOnly) {
-        this.readOnly = readOnly;
+    public ReadOnlyDemoFilter(Environment environment) {
+        this.readOnly = !environment.acceptsProfiles(Profiles.of("local"));
     }
 
     @Override
