@@ -84,7 +84,7 @@ locally against this URL for testing; use the local PostgreSQL database
 described above. The root `.env.example` is a placeholder for the hosting
 configuration and contains no credentials.
 
-The front end's `REACT_APP_API_URL` only selects which backend it calls; it
+The front end's `VITE_API_URL` only selects which backend it calls; it
 does not select the database. For a browser on the same computer, use
 `http://localhost:8080/api` in `code/front-end/.env.local`. Restart the React
 development server after changing that setting.
@@ -100,7 +100,7 @@ npm install
 npm start
 ```
 
-Set `REACT_APP_API_URL=http://localhost:8080/api` in `.env.local` if needed.
+Set `VITE_API_URL=http://localhost:8080/api` in `.env.local` if needed.
 The front end is available at `http://localhost:3000`.
 
 ## Running with Docker
@@ -118,9 +118,10 @@ chosen database.
 
 The Dockerfile's Nginx listens on port `80`; set `PORT=80` in Render so its
 router targets that port. Configure `DATABASE_URL` as a secret in the Render
-service environment. The image defaults to read-only mode; the backend can be
-made writable with `DEMO_READ_ONLY=false`, while enabling front-end CRUD also
-requires building with `REACT_APP_READ_ONLY=false`.
+service environment. The backend permits writes only with the `local` Spring
+profile; other profiles, including the Docker/public deployment, are read-only.
+The front end can be built writable for trusted local use with
+`--build-arg VITE_READ_ONLY=false`.
 
 ## Verification
 
