@@ -29,7 +29,7 @@ export const TaskList = ({
   onTaskListUpdated,
   onTaskListDeleted,
 }) => {
-  const isReadOnly = process.env.REACT_APP_READ_ONLY === "true";
+  const isReadOnly = import.meta.env.VITE_READ_ONLY === "true";
   const [allTasks, setAllTasks] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [isModalAddTaskOpen, setIsModalAddTaskOpen] = useState(false);

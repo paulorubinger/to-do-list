@@ -8,7 +8,7 @@ import { TaskList } from "../components/TaskList/TaskList";
 import { listAllTaskLists, searchTaskListsByName } from "../services/task-list-service";
 
 const HomePage = () => {
-  const isReadOnly = process.env.REACT_APP_READ_ONLY === "true";
+  const isReadOnly = import.meta.env.VITE_READ_ONLY === "true";
 
   const [isAddTaskListModalOpen, setIsAddTaskListModalOpen] = useState(false);
   const [taskLists, setTaskLists] = useState([]);

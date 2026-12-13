@@ -16,7 +16,7 @@ const taskPriorityMap = {
 };
 
 export const Task = ({ id, name, completed: initialCompleted, type, priority, status, dueDate, onTaskUpdated, onTaskDeleted, onTaskCompletionToggled }) => {
-  const isReadOnly = process.env.REACT_APP_READ_ONLY === "true";
+  const isReadOnly = import.meta.env.VITE_READ_ONLY === "true";
   const [completed, setCompleted] = useState(initialCompleted);
   const [isModalEditTaskOpen, setIsModalEditTaskOpen] = useState(false);
   const [isModalDeleteTaskOpen, setIsModalDeleteTaskOpen] = useState(false);

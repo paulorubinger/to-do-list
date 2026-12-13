@@ -2,10 +2,10 @@
 # Stage 1: build front-end
 FROM node:20-alpine AS build-frontend
 WORKDIR /src/front-end
-ARG REACT_APP_API_URL=/api
-ENV REACT_APP_API_URL=$REACT_APP_API_URL
-ARG REACT_APP_READ_ONLY=true
-ENV REACT_APP_READ_ONLY=$REACT_APP_READ_ONLY
+ARG VITE_API_URL=/api
+ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_READ_ONLY=true
+ENV VITE_READ_ONLY=$VITE_READ_ONLY
 COPY code/front-end/package*.json ./
 RUN npm ci --legacy-peer-deps
 COPY code/front-end/ ./
@@ -29,10 +29,9 @@ RUN apt-get update \
 
 # Copy backend JAR
 COPY --from=build-backend /src/back-end/target/*.jar /app/app.jar
-ENV DEMO_READ_ONLY=true
 
 # Copy frontend build into nginx www folder
-COPY --from=build-frontend /src/front-end/build/ /var/www/html/
+COPY --from=build-frontend /src/front-end/dist/ /var/www/html/
 
 # Remove default nginx server config and add a simple one (serve static files)
 RUN rm /etc/nginx/sites-enabled/default || true
